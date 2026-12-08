@@ -1,0 +1,15 @@
+{
+  "name": "multi-booking",
+  "private": true,
+  "workspaces": ["shared", "server", "client"],
+  "scripts": {
+    "dev": "bun run --filter '*' dev",
+    "dev:server": "bun run --filter @mb/server dev",
+    "dev:client": "bun run --filter @mb/client dev",
+    "typecheck": "bun run --filter '*' typecheck",
+    "build": "bun run --filter @mb/client build",
+    "db:generate": "bun run --filter @mb/server db:generate",
+    "db:migrate": "bun run --filter @mb/server db:migrate",
+    "db:seed": "bun run --filter @mb/server db:seed"
+  }
+}

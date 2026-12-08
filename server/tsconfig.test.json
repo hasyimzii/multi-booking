@@ -1,5 +1,9 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2022"], "types": ["bun"] },
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["bun"],
+    "typeRoots": ["./node_modules/@types", "../node_modules/@types"]
+  },
   "include": ["src", "api", "drizzle.config.ts"]
 }

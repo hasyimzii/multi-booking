@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { useCatalog } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { Input } from "./ui/input";
+import { Skeleton } from "./ui/skeleton";
 
 export function SlotPicker({ serviceId, date, onDate, value, onChange }: {
   serviceId: string; date: string; onDate: (d: string) => void; value: string | null; onChange: (startAt: string) => void;
@@ -18,7 +19,11 @@ export function SlotPicker({ serviceId, date, onDate, value, onChange }: {
   return (
     <div className="space-y-3">
       <Input type="date" value={date} min={toZonedDate(new Date(), tz)} onChange={(e) => onDate(e.target.value)} />
-      {q.isLoading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
+      {q.isLoading && (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="status" aria-label="Loading slots">
+          {Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="h-10" />)}
+        </div>
+      )}
       {q.data && q.data.slots.length === 0 && <p className="text-sm text-muted-foreground">No slots available on this date.</p>}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {q.data?.slots.map((s) => (

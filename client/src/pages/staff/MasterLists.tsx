@@ -40,11 +40,12 @@ export function Services() {
   const types = [...new Set((res.data ?? []).map((r) => r.type))];
   return (
     <MasterCrud title="Services" singular="service" endpoint="/master/services" queryKey="m-services"
-      defaults={{ categoryId: "", name: "", description: "", durationMin: 60, price: 0, resourceType: "", active: true }}
+      defaults={{ categoryId: "", name: "", description: "", durationMin: 60, price: 0, resourceType: "", imageUrl: "", active: true }}
       fields={[
         { name: "categoryId", label: "Categories", type: "select", required: true, options: (cats.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
         { name: "name", label: "Name", type: "text", required: true },
         { name: "description", label: "Description", type: "textarea" },
+        { name: "imageUrl", label: "Image URL (optional)", type: "text", placeholder: "https://…" },
         { name: "durationMin", label: "Duration (minutes)", type: "number", required: true },
         { name: "price", label: "Price", type: "number", required: true },
         { name: "resourceType", label: "Requires resource type (optional)", type: "text", datalist: types, placeholder: "e.g. room" },

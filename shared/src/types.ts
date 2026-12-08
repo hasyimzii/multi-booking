@@ -1,13 +1,13 @@
 import type { BookingStatus } from "./schemas";
 
 export interface Settings {
-  id: number; name: string; description: string | null; phone: string | null; address: string | null;
+  id: number; name: string; description: string | null; phone: string | null; address: string | null; heroImageUrl: string | null;
   timezone: string; currency: string; slotIntervalMin: number; minAdvanceMin: number; maxAdvanceDays: number; autoConfirm: boolean;
 }
 export interface Category { id: string; name: string; description: string | null; sortOrder: number; active: boolean }
 export interface Service {
   id: string; categoryId: string; name: string; description: string | null; durationMin: number; price: number;
-  resourceType: string | null; active: boolean;
+  resourceType: string | null; imageUrl: string | null; active: boolean;
 }
 export interface Resource { id: string; name: string; type: string; capacity: number; active: boolean }
 export interface ScheduleEntry { id: string; resourceId: string | null; dayOfWeek: number; openTime: string; closeTime: string }
@@ -31,4 +31,6 @@ export interface AuditLog {
 export interface DashboardSummary {
   date: string; todayTotal: number; todayRevenue: number; weekTotal: number; pendingTotal: number;
   byStatus: Record<string, number>; upcoming: BookingRow[];
+  daily: { date: string; count: number; revenue: number }[]; // last 7 local days, oldest first
+  topServices: { name: string; count: number; revenue: number }[]; // last 30 days, top 5 by bookings
 }

@@ -6,7 +6,14 @@
       "idx": 0,
       "version": "7",
       "when": 1796624959710,
-      "tag": "0000_military_shard",
+      "tag": "0000_initial_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796718048697,
+      "tag": "0001_add_catalog_images",
       "breakpoints": true
     }
   ]

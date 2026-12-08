@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Resource, ScheduleEntry } from "@mb/shared";
 import { useEffect, useState } from "react";
-import { ErrorText } from "@/components/layout";
+import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { toast, toastError } from "@/lib/toast";
 
 const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 type Day = { enabled: boolean; openTime: string; closeTime: string };
@@ -15,7 +16,6 @@ export default function Schedules() {
   const qc = useQueryClient();
   const [target, setTarget] = useState<string>(""); // "" = business hours
   const [days, setDays] = useState<Day[]>(blank());
-  const [saved, setSaved] = useState(false);
   const res = useQuery({ queryKey: ["m-resources"], queryFn: () => api<Resource[]>("/master/resources") });
   const sched = useQuery({ queryKey: ["m-schedules"], queryFn: () => api<ScheduleEntry[]>("/master/schedules") });
 
@@ -25,7 +25,7 @@ export default function Schedules() {
     for (const e of sched.data.filter((s) => (s.resourceId ?? "") === target)) {
       next[e.dayOfWeek] = { enabled: true, openTime: e.openTime.slice(0, 5), closeTime: e.closeTime.slice(0, 5) };
     }
-    setDays(next); setSaved(false);
+    setDays(next);
   }, [sched.data, target]);
 
   const m = useMutation({
@@ -33,10 +33,12 @@ export default function Schedules() {
       resourceId: target || null,
       entries: days.map((d, dayOfWeek) => ({ ...d, dayOfWeek })).filter((d) => d.enabled).map(({ dayOfWeek, openTime, closeTime }) => ({ dayOfWeek, openTime, closeTime })),
     } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["m-schedules"] }); setSaved(true); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["m-schedules"] }); toast.success("Schedule saved"); },
+    onError: toastError,
   });
-  const set = (i: number, patch: Partial<Day>) => { setSaved(false); setDays(days.map((d, j) => (i === j ? { ...d, ...patch } : d))); };
+  const set = (i: number, patch: Partial<Day>) => setDays(days.map((d, j) => (i === j ? { ...d, ...patch } : d)));
 
+  if (sched.isLoading) return <FormSkeleton rows={7} />;
   return (
     <div className="max-w-xl space-y-3">
       <Select value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -60,8 +62,6 @@ export default function Schedules() {
           </div>
         ))}
       </Card>
-      <ErrorText error={m.error} />
-      {saved && <p className="text-sm text-emerald-700">Tersimpan.</p>}
       <Button onClick={() => m.mutate()} disabled={m.isPending}>Save schedule</Button>
     </div>
   );

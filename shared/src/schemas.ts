@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ALL_PERMISSIONS } from "./permissions";
 
 const optText = z.string().trim().max(500).nullish().transform((v) => v || null);
+const optUrl = z.string().trim().max(500).refine((v) => !v || /^https?:\/\//i.test(v), "Must be an http(s) URL").nullish().transform((v) => v || null);
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format HH:MM");
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format YYYY-MM-DD");
 
@@ -16,6 +17,7 @@ export const settingsSchema = z.object({
   description: optText,
   phone: optText,
   address: optText,
+  heroImageUrl: optUrl,
   timezone: z.string().min(1).default("Asia/Jakarta"),
   currency: z.string().min(1).max(8).default("IDR"),
   slotIntervalMin: z.coerce.number().int().min(5).max(240).default(30),
@@ -39,6 +41,7 @@ export const serviceSchema = z.object({
   price: z.coerce.number().int().min(0),
   // Required resource type (e.g. "room", "table", "chair"); empty = no resource needed.
   resourceType: z.string().trim().max(60).nullish().transform((v) => v || null),
+  imageUrl: optUrl,
   active: z.boolean().default(true),
 });
 

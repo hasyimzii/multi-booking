@@ -1,27 +1,42 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDateTime, type BookingRow } from "@mb/shared";
-import { ErrorText, PageTitle, Spinner } from "@/components/layout";
+import { useConfirm } from "@/components/confirm";
+import { ErrorText, PageTitle } from "@/components/layout";
+import { CardListSkeleton } from "@/components/skeletons";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { useCatalog } from "@/lib/catalog";
+import { toast, toastError } from "@/lib/toast";
 import { rupiah } from "@/lib/utils";
 
 export default function MyBookings() {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const { data: cat } = useCatalog();
   const tz = cat?.settings.timezone ?? "Asia/Jakarta";
   const q = useQuery({ queryKey: ["my-bookings"], queryFn: () => api<BookingRow[]>("/bookings/mine") });
   const cancel = useMutation({
     mutationFn: (id: string) => api(`/bookings/${id}/cancel`, { method: "POST", body: {} }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-bookings"] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["my-bookings"] }); toast.success("Booking cancelled"); },
+    onError: toastError,
   });
-  if (q.isLoading) return <Spinner />;
+  const askCancel = async (b: BookingRow) => {
+    const ok = await confirm({
+      title: "Cancel this booking?",
+      description: `${b.serviceName} on ${formatDateTime(b.startAt, tz)} will be cancelled.`,
+      confirmText: "Cancel booking",
+      destructive: true,
+    });
+    if (ok) cancel.mutate(b.id);
+  };
+
   return (
     <div className="space-y-3">
       <PageTitle>Booking History</PageTitle>
-      <ErrorText error={q.error ?? cancel.error} />
+      <ErrorText error={q.error} />
+      {q.isLoading && <CardListSkeleton count={3} />}
       {q.data?.length === 0 && <p className="text-muted-foreground">No bookings yet.</p>}
       {q.data?.map((b) => (
         <Card key={b.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -32,7 +47,7 @@ export default function MyBookings() {
           <div className="flex items-center gap-2">
             <StatusBadge status={b.status} />
             {["pending", "confirmed"].includes(b.status) && new Date(b.startAt) > new Date() && (
-              <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={() => confirm("Cancel this booking?") && cancel.mutate(b.id)}>Cancel</Button>
+              <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={() => askCancel(b)}>Cancel</Button>
             )}
           </div>
         </Card>

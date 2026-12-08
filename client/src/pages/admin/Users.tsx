@@ -3,6 +3,7 @@ import type { Role, UserRow } from "@mb/shared";
 import { Info, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageTitle } from "@/components/layout";
+import { CardListSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { toast } from "@/lib/toast";
 
 type Row = UserRow & { simulated?: boolean };
 
@@ -43,6 +45,7 @@ export default function AdminUsers() {
     } else {
       setRows((rows ?? []).map((r) => (r.id === (editing as Row).id ? { ...r, ...patch } : r)));
     }
+    toast.success(editing === "new" ? "User added (simulation only, not saved)" : "User updated (simulation only, not saved)");
     setEditing(null);
   }
 
@@ -66,6 +69,7 @@ export default function AdminUsers() {
 
       <Input placeholder="Search email…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
       {users.error && <p className="text-sm text-destructive">{(users.error as Error).message}</p>}
+      {rows === null && !users.error && <CardListSkeleton count={4} cols />}
       <div className="grid gap-2 sm:grid-cols-2">
         {shown.map((u) => (
           <Card key={u.id} className="flex items-center justify-between gap-2 p-3">

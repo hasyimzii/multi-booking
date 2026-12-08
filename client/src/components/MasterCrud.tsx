@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
-import { ErrorText } from "./layout";
+import { toast, toastError } from "@/lib/toast";
+import { useConfirm } from "./confirm";
+import { CardListSkeleton } from "./skeletons";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
@@ -22,6 +24,7 @@ export function MasterCrud({ title, singular, endpoint, queryKey, fields, defaul
   summary: (row: Row) => ReactNode; invalidate?: string[];
 }) {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const list = useQuery({ queryKey: [queryKey], queryFn: () => api<Row[]>(endpoint) });
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
@@ -31,11 +34,13 @@ export function MasterCrud({ title, singular, endpoint, queryKey, fields, defaul
     mutationFn: () => editing === "new"
       ? api(endpoint, { method: "POST", body: form })
       : api(`${endpoint}/${(editing as Row).id}`, { method: "PUT", body: form }),
-    onSuccess: () => { refresh(); setEditing(null); },
+    onSuccess: () => { refresh(); setEditing(null); toast.success("Saved"); },
+    onError: toastError,
   });
   const del = useMutation({
     mutationFn: (id: string) => api(`${endpoint}/${id}`, { method: "DELETE" }),
-    onSuccess: refresh,
+    onSuccess: () => { refresh(); toast.success("Deleted"); },
+    onError: toastError,
   });
 
   const open = (row: Row | "new") => { setForm(row === "new" ? { ...defaults } : { ...row }); save.reset(); setEditing(row); };
@@ -46,7 +51,7 @@ export function MasterCrud({ title, singular, endpoint, queryKey, fields, defaul
         <h2 className="font-semibold">{title}</h2>
         <Button size="sm" onClick={() => open("new")}><Plus />Add</Button>
       </div>
-      {list.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {list.isLoading && <CardListSkeleton count={4} cols />}
       {list.data?.length === 0 && <p className="text-sm text-muted-foreground">No data yet.</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         {list.data?.map((row) => (
@@ -55,12 +60,11 @@ export function MasterCrud({ title, singular, endpoint, queryKey, fields, defaul
             <div className="flex shrink-0">
               <Button variant="ghost" size="icon" onClick={() => open(row)} aria-label="Edit"><Pencil /></Button>
               <Button variant="ghost" size="icon" aria-label="Delete" disabled={del.isPending}
-                onClick={() => confirm("Delete this item?") && del.mutate(row.id)}><Trash2 className="text-destructive" /></Button>
+                onClick={async () => (await confirm({ title: `Delete this ${singular}?`, description: "This cannot be undone.", confirmText: "Delete", destructive: true })) && del.mutate(row.id)}><Trash2 className="text-destructive" /></Button>
             </div>
           </Card>
         ))}
       </div>
-      <ErrorText error={del.error} />
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent aria-describedby={undefined}>
@@ -94,7 +98,6 @@ export function MasterCrud({ title, singular, endpoint, queryKey, fields, defaul
                 )}
               </div>
             ))}
-            <ErrorText error={save.error} />
             <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
           </form>
         </DialogContent>

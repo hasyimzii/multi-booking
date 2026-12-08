@@ -7,11 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { CardListSkeleton } from "@/components/skeletons";
+import { useConfirm } from "@/components/confirm";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { toast, toastError } from "@/lib/toast";
 
 export default function AdminRoles() {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const roles = useQuery({ queryKey: ["admin-roles"], queryFn: () => api<Role[]>("/admin/roles") });
   const perms = useQuery({ queryKey: ["admin-perms"], queryFn: () => api<Permission[]>("/admin/permissions") });
   const [editing, setEditing] = useState<Role | "new" | null>(null);
@@ -20,9 +24,10 @@ export default function AdminRoles() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-roles"] });
   const save = useMutation({
     mutationFn: () => editing === "new" ? api("/admin/roles", { method: "POST", body: f }) : api(`/admin/roles/${(editing as Role).id}`, { method: "PUT", body: f }),
-    onSuccess: () => { refresh(); setEditing(null); },
+    onSuccess: () => { refresh(); setEditing(null); toast.success("Role saved"); },
+    onError: toastError,
   });
-  const del = useMutation({ mutationFn: (id: string) => api(`/admin/roles/${id}`, { method: "DELETE" }), onSuccess: refresh });
+  const del = useMutation({ mutationFn: (id: string) => api(`/admin/roles/${id}`, { method: "DELETE" }), onSuccess: () => { refresh(); toast.success("Role deleted"); }, onError: toastError });
   const open = (r: Role | "new") => {
     save.reset();
     setF(r === "new" ? { name: "", description: "", permissions: [] } : { name: r.name, description: r.description ?? "", permissions: r.permissions });
@@ -34,7 +39,8 @@ export default function AdminRoles() {
   return (
     <div className="space-y-3">
       <PageTitle action={<Button size="sm" onClick={() => open("new")}><Plus />Role</Button>}>Roles & Permissions</PageTitle>
-      <ErrorText error={roles.error ?? del.error} />
+      <ErrorText error={roles.error} />
+      {roles.isLoading && <CardListSkeleton count={3} cols />}
       <div className="grid gap-2 sm:grid-cols-2">
         {roles.data?.map((r) => (
           <Card key={r.id} className="space-y-2 p-3">
@@ -42,7 +48,7 @@ export default function AdminRoles() {
               <p className="font-medium">{r.name} <span className="text-xs text-muted-foreground">({r.userCount} users)</span></p>
               <div>
                 {r.name !== "admin" && <Button variant="ghost" size="icon" onClick={() => open(r)} aria-label="Edit"><Pencil /></Button>}
-                {!r.isSystem && <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => confirm("Delete this role?") && del.mutate(r.id)}><Trash2 className="text-destructive" /></Button>}
+                {!r.isSystem && <Button variant="ghost" size="icon" aria-label="Delete" onClick={async () => (await confirm({ title: `Delete role "${r.name}"?`, description: "Users must be moved to another role first. This cannot be undone.", confirmText: "Delete", destructive: true })) && del.mutate(r.id)}><Trash2 className="text-destructive" /></Button>}
               </div>
             </div>
             <div className="flex flex-wrap gap-1">{r.permissions.map((p) => <Badge key={p} variant="secondary">{p}</Badge>)}</div>
@@ -63,7 +69,6 @@ export default function AdminRoles() {
                 </label>
               ))}
             </div>
-            <ErrorText error={save.error} />
             <Button disabled={save.isPending || locked}>Save</Button>
           </form>
         </DialogContent>

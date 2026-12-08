@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { addDays, bookingStatusSchema, createBookingSchema, manualBookingSchema, PERMISSIONS, toZonedDate, zonedToUtc } from "@mb/shared";
-import { db, schema } from "../db/client";
+import { db, schema, type DB, type Executor } from "../db/client";
 import { audit } from "../lib/audit";
 import { computeSlots, getSettings } from "../lib/availability";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
@@ -26,11 +26,13 @@ export const bookingFrom = () =>
 
 type Input = z.infer<typeof createBookingSchema>;
 
-async function createBooking(
+/** `ex` lets tests run it inside an outer (rolled-back) transaction; nested calls become savepoints. */
+export async function createBooking(
   input: Input,
   who: { customerId: string | null; guestName?: string | null; guestPhone?: string | null; createdBy: string; staff: boolean },
+  ex: Executor = db,
 ) {
-  return db.transaction(async (tx) => {
+  return (ex as DB).transaction(async (tx) => {
     // Serialize booking creation to prevent double booking (MVP; fine for small scale).
     await tx.execute(sql`select pg_advisory_xact_lock(727001)`);
     const settings = await getSettings(tx);

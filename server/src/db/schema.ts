@@ -31,6 +31,7 @@ export const businessSettings = pgTable("business_settings", {
   description: text("description"),
   phone: text("phone"),
   address: text("address"),
+  heroImageUrl: text("hero_image_url"),
   timezone: text("timezone").notNull().default("Asia/Jakarta"),
   currency: text("currency").notNull().default("IDR"),
   slotIntervalMin: integer("slot_interval_min").notNull().default(30),
@@ -56,6 +57,7 @@ export const services = pgTable("services", {
   durationMin: integer("duration_min").notNull(),
   price: integer("price").notNull().default(0),
   resourceType: text("resource_type"),
+  imageUrl: text("image_url"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });

@@ -3,6 +3,7 @@ import { formatDateTime, type AuditLog } from "@mb/shared";
 import { useState } from "react";
 import { ErrorText, PageTitle } from "@/components/layout";
 import { Button } from "@/components/ui/button";
+import { CardListSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -28,6 +29,7 @@ export default function AdminLogs() {
         {ENTITIES.map((e) => <option key={e} value={e}>{e}</option>)}
       </Select>
       <ErrorText error={q.error} />
+      {q.isLoading && <CardListSkeleton count={5} />}
       <div className="space-y-2">
         {q.data?.map((l) => (
           <Card key={l.id} className="p-3 text-sm">

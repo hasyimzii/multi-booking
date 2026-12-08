@@ -53,3 +53,9 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground antialiased; }
 }
+
+/* Chart colors (single-hue charts: accent + a tint of it; both derive from the theme so dark mode follows) */
+:root {
+  --chart-1: var(--primary);
+  --chart-tint: color-mix(in oklab, var(--primary) 45%, var(--card));
+}

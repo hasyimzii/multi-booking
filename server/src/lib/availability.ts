@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import { addDays, dayOfWeekOf, toZonedDate, zonedToUtc, type Slot } from "@mb/shared";
-import { schema, type Executor } from "../db/client";
+import * as schema from "../db/schema";
+import type { Executor } from "../db/client";
 import { notFound } from "./errors";
 
 export const ACTIVE_STATUSES = ["pending", "confirmed"];

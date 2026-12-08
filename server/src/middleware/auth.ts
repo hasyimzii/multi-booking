@@ -4,7 +4,7 @@ import { db, schema } from "../db/client";
 import { adminEmails } from "../env";
 import { forbidden, unauthorized } from "../lib/errors";
 import { supabaseAdmin } from "../lib/supabase";
-import { ADMIN_ROLE, CUSTOMER_ROLE, type Permission } from "@mb/shared";
+import { ADMIN_ROLE, CUSTOMER_ROLE, type Permission } from "../shared";
 
 export interface AuthUser {
   id: string; email: string; fullName: string | null; phone: string | null;

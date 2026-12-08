@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { profileUpdateSchema } from "@mb/shared";
+import { profileUpdateSchema } from "../shared";
 import { db, schema } from "../db/client";
 import { authenticate, type AppEnv } from "../middleware/auth";
 

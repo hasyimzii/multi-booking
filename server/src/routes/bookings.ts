@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { addDays, bookingStatusSchema, createBookingSchema, manualBookingSchema, PERMISSIONS, toZonedDate, zonedToUtc } from "@mb/shared";
+import { addDays, bookingStatusSchema, createBookingSchema, manualBookingSchema, PERMISSIONS, toZonedDate, zonedToUtc } from "../shared";
 import { db, schema, type DB, type Executor } from "../db/client";
 import { audit } from "../lib/audit";
 import { computeSlots, getSettings } from "../lib/availability";

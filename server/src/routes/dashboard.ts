@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { addDays, PERMISSIONS, toZonedDate, zonedToUtc } from "@mb/shared";
+import { addDays, PERMISSIONS, toZonedDate, zonedToUtc } from "../shared";
 import { db, schema } from "../db/client";
 import { getSettings } from "../lib/availability";
 import { authenticate, requireAny, type AppEnv } from "../middleware/auth";

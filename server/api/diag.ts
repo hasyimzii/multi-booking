@@ -8,7 +8,7 @@ const probes: Record<string, () => Promise<unknown>> = {
   postgres: () => import("postgres"),
   "@supabase/supabase-js": () => import("@supabase/supabase-js"),
   "@hono/zod-validator": () => import("@hono/zod-validator"),
-  "@mb/shared": () => import("@mb/shared"),
+  "../src/shared (relative)": () => import("../src/shared"),
 };
 
 export async function GET() {

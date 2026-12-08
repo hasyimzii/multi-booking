@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { asc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import type { z } from "zod";
-import { categorySchema, PERMISSIONS, resourceSchema, scheduleSetSchema, serviceSchema, settingsSchema } from "@mb/shared";
+import { categorySchema, PERMISSIONS, resourceSchema, scheduleSetSchema, serviceSchema, settingsSchema } from "../shared";
 import { db, schema } from "../db/client";
 import { audit } from "../lib/audit";
 import { getSettings } from "../lib/availability";

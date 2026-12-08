@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { DEFAULT_ROLES } from "@mb/shared";
+import { DEFAULT_ROLES } from "../shared";
 import { supabaseAdmin } from "../lib/supabase";
 import { db, schema } from "./client";
 

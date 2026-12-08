@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { availabilityQuerySchema } from "@mb/shared";
+import { availabilityQuerySchema } from "../shared";
 import { db, schema } from "../db/client";
 import { computeSlots, getSettings } from "../lib/availability";
 

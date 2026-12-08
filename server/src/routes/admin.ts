@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { and, desc, eq, ilike, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { ALL_PERMISSIONS, PERMISSIONS, roleSchema, userCreateSchema, userUpdateSchema } from "@mb/shared";
+import { ALL_PERMISSIONS, PERMISSIONS, roleSchema, userCreateSchema, userUpdateSchema } from "../shared";
 import { db, schema } from "../db/client";
 import { audit } from "../lib/audit";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";

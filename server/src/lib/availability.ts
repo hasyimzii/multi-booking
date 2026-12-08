@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, lt } from "drizzle-orm";
-import { addDays, dayOfWeekOf, toZonedDate, zonedToUtc, type Slot } from "@mb/shared";
+import { addDays, dayOfWeekOf, toZonedDate, zonedToUtc, type Slot } from "../shared";
 import * as schema from "../db/schema";
 import type { Executor } from "../db/client";
 import { notFound } from "./errors";

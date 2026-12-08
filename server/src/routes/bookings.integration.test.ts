@@ -10,7 +10,7 @@
  */
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, like } from "drizzle-orm";
-import { addDays, toZonedDate, zonedToUtc } from "@mb/shared";
+import { addDays, toZonedDate, zonedToUtc } from "../shared";
 import type { Tx } from "../db/client";
 
 setDefaultTimeout(60_000);

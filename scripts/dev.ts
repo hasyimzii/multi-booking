@@ -3,9 +3,11 @@
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
+// Resolve vite from the client dir so it works with both hoisted (root node_modules) and isolated installs
+const vite = path.join(path.dirname(Bun.resolveSync("vite/package.json", path.join(root, "client"))), "bin/vite.js");
 const targets = {
   server: { cwd: path.join(root, "server"), cmd: ["bun", "--hot", "src/index.ts"] },
-  client: { cwd: path.join(root, "client"), cmd: ["node", "./node_modules/vite/bin/vite.js"] },
+  client: { cwd: path.join(root, "client"), cmd: ["node", vite] },
 };
 const arg = process.argv[2] as keyof typeof targets | undefined;
 if (arg && !(arg in targets)) { console.error("Usage: bun scripts/dev.ts [server|client]"); process.exit(1); }

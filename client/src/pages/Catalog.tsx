@@ -54,7 +54,9 @@ export default function Catalog() {
   const catName = new Map(categories.map((c) => [c.id, c.name]));
   const usedCats = categories.filter((c) => services.some((s) => s.categoryId === c.id));
   const shown = cat === "all" ? services : services.filter((s) => s.categoryId === cat);
-  const cheapest = services.length ? Math.min(...services.map((s) => s.price)) : null;
+  // "From" price ignores free services (otherwise a free consultation makes it read "from IDR 0").
+  const paid = services.filter((s) => s.price > 0);
+  const cheapest = paid.length ? Math.min(...paid.map((s) => s.price)) : null;
   const goToServices = () => document.getElementById("services")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (

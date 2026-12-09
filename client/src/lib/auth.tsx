@@ -19,7 +19,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); if (!s) qc.clear(); });
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      // Drop the previous user's cached data on sign-out. Do NOT clear on the initial "no session" event
+      // (it fires on every page load while signed out) and keep the public catalog: wiping the whole cache
+      // while the catalog query is in flight left mounted components attached to a removed query,
+      // so the page stayed on its loading skeleton.
+      if (event === "SIGNED_OUT") qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "catalog" });
+    });
     return () => data.subscription.unsubscribe();
   }, [qc]);
 

@@ -1,0 +1,1 @@
+ALTER TABLE "business_settings" ADD COLUMN "cancel_deadline_hours" integer DEFAULT 0 NOT NULL;

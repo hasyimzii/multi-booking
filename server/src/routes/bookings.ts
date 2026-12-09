@@ -1,11 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { addDays, bookingStatusSchema, createBookingSchema, manualBookingSchema, PERMISSIONS, toZonedDate, zonedToUtc } from "../shared";
+import {
+  addDays, bookingStatusSchema, createBookingSchema, customerCancelBlockReason, manualBookingSchema, PERMISSIONS, reoccupiesSlot,
+  toZonedDate, zonedToUtc, type BookingStatus,
+} from "../shared";
 import { db, schema, type DB, type Executor } from "../db/client";
 import { audit } from "../lib/audit";
-import { computeSlots, getSettings } from "../lib/availability";
+import { ACTIVE_STATUSES, computeSlots, getSettings } from "../lib/availability";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { authenticate, requireAny, type AppEnv } from "../middleware/auth";
 
@@ -57,6 +60,47 @@ export async function createBooking(
   });
 }
 
+/**
+ * Cancel a booking. Customers may only cancel their own bookings, and only up to
+ * `settings.cancelDeadlineHours` before the start; staff (booking:manage) can cancel any active booking any time.
+ * `now` is injectable for tests.
+ */
+export async function cancelBooking(id: string, who: { id: string; canManage: boolean }, ex: Executor = db, now = Date.now()) {
+  const [row] = await ex.select().from(b).where(eq(b.id, id));
+  if (!row) throw notFound();
+  if (row.customerId !== who.id && !who.canManage) throw forbidden();
+  if (!ACTIVE_STATUSES.includes(row.status)) throw badRequest("Booking cannot be cancelled");
+  if (!who.canManage) {
+    const settings = await getSettings(ex);
+    const reason = customerCancelBlockReason(row, now, settings.cancelDeadlineHours);
+    if (reason) throw badRequest(reason);
+  }
+  await ex.update(b).set({ status: "cancelled" }).where(eq(b.id, id));
+}
+
+/**
+ * Staff status change. Moving a booking from a status that frees its slot (cancelled / completed / no_show)
+ * back to pending/confirmed takes the slot again, so it is re-checked for clashes under the SAME lock as
+ * createBooking. Otherwise a restored booking could double-book a slot that someone else took in the meantime.
+ */
+export async function changeBookingStatus(id: string, status: BookingStatus, ex: Executor = db) {
+  return (ex as DB).transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(727001)`);
+    const [row] = await tx.select().from(b).where(eq(b.id, id));
+    if (!row) throw notFound();
+    if (row.status === status) return row;
+    if (reoccupiesSlot(row.status, status) && row.resourceId) {
+      const clash = await tx.select({ id: b.id }).from(b).where(and(
+        eq(b.resourceId, row.resourceId), ne(b.id, row.id), inArray(b.status, ACTIVE_STATUSES),
+        lt(b.startAt, row.endAt), gt(b.endAt, row.startAt),
+      )).limit(1);
+      if (clash.length > 0) throw conflict("That time slot is already taken by another booking, so this booking cannot be restored");
+    }
+    const [updated] = await tx.update(b).set({ status }).where(eq(b.id, id)).returning();
+    return updated;
+  });
+}
+
 export const bookings = new Hono<AppEnv>()
   .use(authenticate)
   // Customer: own bookings
@@ -73,13 +117,7 @@ export const bookings = new Hono<AppEnv>()
   .post("/:id/cancel", async (c) => {
     const u = c.get("user");
     const id = c.req.param("id");
-    const [row] = await db.select().from(b).where(eq(b.id, id));
-    if (!row) throw notFound();
-    const canManage = u.permissions.includes(PERMISSIONS.BOOKING_MANAGE);
-    if (row.customerId !== u.id && !canManage) throw forbidden();
-    if (!["pending", "confirmed"].includes(row.status)) throw badRequest("Booking cannot be cancelled");
-    if (!canManage && row.startAt.getTime() < Date.now()) throw badRequest("Booking is in the past");
-    await db.update(b).set({ status: "cancelled" }).where(eq(b.id, id));
+    await cancelBooking(id, { id: u.id, canManage: u.permissions.includes(PERMISSIONS.BOOKING_MANAGE) });
     await audit(u, "booking.cancel", "booking", id);
     return c.json({ ok: true });
   })
@@ -109,8 +147,7 @@ export const bookings = new Hono<AppEnv>()
     const u = c.get("user");
     const id = c.req.param("id");
     const { status } = c.req.valid("json");
-    const [row] = await db.update(b).set({ status }).where(eq(b.id, id)).returning();
-    if (!row) throw notFound();
+    const row = await changeBookingStatus(id, status);
     await audit(u, "booking.status", "booking", id, { status });
     return c.json(row);
   });

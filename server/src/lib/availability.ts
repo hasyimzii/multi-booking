@@ -1,10 +1,10 @@
 import { and, eq, gt, inArray, lt } from "drizzle-orm";
-import { addDays, dayOfWeekOf, toZonedDate, zonedToUtc, type Slot } from "../shared";
+import { ACTIVE_BOOKING_STATUSES, addDays, dayOfWeekOf, toZonedDate, zonedToUtc, type Slot } from "../shared";
 import * as schema from "../db/schema";
 import type { Executor } from "../db/client";
 import { notFound } from "./errors";
 
-export const ACTIVE_STATUSES = ["pending", "confirmed"];
+export const ACTIVE_STATUSES: string[] = [...ACTIVE_BOOKING_STATUSES];
 
 export async function getSettings(ex: Executor) {
   const [s] = await ex.select().from(schema.businessSettings).limit(1);

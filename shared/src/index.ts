@@ -1,3 +1,4 @@
+export * from "./booking-rules";
 export * from "./demo";
 export * from "./permissions";
 export * from "./schemas";

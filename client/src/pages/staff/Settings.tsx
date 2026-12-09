@@ -41,6 +41,7 @@ export default function SettingsPage() {
         {field("slotIntervalMin", "Slot interval (minutes)", "number")}
         {field("minAdvanceMin", "Min notice before start (minutes)", "number")}
         {field("maxAdvanceDays", "Max advance booking (days)", "number")}
+        {field("cancelDeadlineHours", "Cancellation deadline (hours before start)", "number", "Customers can cancel up to this many hours before a booking starts. 0 = until it starts. Staff can always cancel.")}
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" className="size-4" checked={!!f.autoConfirm} onChange={(e) => setF({ ...f, autoConfirm: e.target.checked })} />
           Auto-confirm customer bookings

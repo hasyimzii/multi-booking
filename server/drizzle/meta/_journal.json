@@ -15,6 +15,13 @@
       "when": 1796718048697,
       "tag": "0001_add_catalog_images",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796785909298,
+      "tag": "0002_add_cancel_deadline",
+      "breakpoints": true
     }
   ]
 }

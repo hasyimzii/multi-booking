@@ -23,6 +23,8 @@ export const settingsSchema = z.object({
   slotIntervalMin: z.coerce.number().int().min(5).max(240).default(30),
   minAdvanceMin: z.coerce.number().int().min(0).default(60),
   maxAdvanceDays: z.coerce.number().int().min(1).max(365).default(60),
+  // Customers can cancel up to this many hours before the start (0 = until it starts). Staff are not limited.
+  cancelDeadlineHours: z.coerce.number().int().min(0).max(720).default(0),
   autoConfirm: z.boolean().default(true),
 });
 

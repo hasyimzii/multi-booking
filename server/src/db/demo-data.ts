@@ -64,7 +64,7 @@ export async function seedDemoData(ex: Executor, opts: { reset?: boolean; now?: 
 
   // ---- business settings ----
   const settings = {
-    id: 1, name: "Glow & Groove", timezone: TZ, currency: "IDR", slotIntervalMin: 30, minAdvanceMin: 60, maxAdvanceDays: 60,
+    id: 1, name: "Glow & Groove", timezone: TZ, currency: "IDR", slotIntervalMin: 30, minAdvanceMin: 60, maxAdvanceDays: 60, cancelDeadlineHours: 2,
     // Customer bookings start as "pending" so staff can demo the confirm / complete workflow.
     autoConfirm: false,
     description: "Hair, spa and karaoke under one roof. Pick a service and book your slot in seconds.",

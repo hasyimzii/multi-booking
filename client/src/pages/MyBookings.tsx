@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatDateTime, type BookingRow } from "@mb/shared";
+import { cancelDeadlineAt, customerCancelBlockReason, formatDateTime, isActiveStatus, type BookingRow } from "@mb/shared";
 import { useConfirm } from "@/components/confirm";
 import { ErrorText, PageTitle } from "@/components/layout";
 import { CardListSkeleton } from "@/components/skeletons";
@@ -16,6 +16,7 @@ export default function MyBookings() {
   const confirm = useConfirm();
   const { data: cat } = useCatalog();
   const tz = cat?.settings.timezone ?? "Asia/Jakarta";
+  const deadlineHours = cat?.settings.cancelDeadlineHours ?? 0;
   const q = useQuery({ queryKey: ["my-bookings"], queryFn: () => api<BookingRow[]>("/bookings/mine") });
   const cancel = useMutation({
     mutationFn: (id: string) => api(`/bookings/${id}/cancel`, { method: "POST", body: {} }),
@@ -38,20 +39,30 @@ export default function MyBookings() {
       <ErrorText error={q.error} />
       {q.isLoading && <CardListSkeleton count={3} />}
       {q.data?.length === 0 && <p className="text-muted-foreground">No bookings yet.</p>}
-      {q.data?.map((b) => (
-        <Card key={b.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-medium">{b.serviceName}{b.resourceName && <span className="text-muted-foreground"> • {b.resourceName}</span>}</p>
-            <p className="text-sm text-muted-foreground">{formatDateTime(b.startAt, tz)} • {rupiah(b.price, cat?.settings.currency)}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={b.status} />
-            {["pending", "confirmed"].includes(b.status) && new Date(b.startAt) > new Date() && (
-              <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={() => askCancel(b)}>Cancel</Button>
-            )}
-          </div>
-        </Card>
-      ))}
+      {q.data?.map((b) => {
+        // Same rule the server enforces; the server stays the authority.
+        const upcoming = isActiveStatus(b.status) && new Date(b.startAt).getTime() > Date.now();
+        const blocked = upcoming ? customerCancelBlockReason(b, Date.now(), deadlineHours) : null;
+        return (
+          <Card key={b.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">{b.serviceName}{b.resourceName && <span className="text-muted-foreground"> • {b.resourceName}</span>}</p>
+              <p className="text-sm text-muted-foreground">{formatDateTime(b.startAt, tz)} • {rupiah(b.price, cat?.settings.currency)}</p>
+              {upcoming && deadlineHours > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {blocked ? "Cancellation is closed for this booking" : `Free cancellation until ${formatDateTime(cancelDeadlineAt(b.startAt, deadlineHours), tz)}`}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <StatusBadge status={b.status} />
+              {upcoming && !blocked && (
+                <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={() => askCancel(b)}>Cancel</Button>
+              )}
+            </div>
+          </Card>
+        );
+      })}
     </div>
   );
 }

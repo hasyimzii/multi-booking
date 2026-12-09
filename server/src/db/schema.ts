@@ -37,6 +37,7 @@ export const businessSettings = pgTable("business_settings", {
   slotIntervalMin: integer("slot_interval_min").notNull().default(30),
   minAdvanceMin: integer("min_advance_min").notNull().default(60),
   maxAdvanceDays: integer("max_advance_days").notNull().default(60),
+  cancelDeadlineHours: integer("cancel_deadline_hours").notNull().default(0),
   autoConfirm: boolean("auto_confirm").notNull().default(true),
 });
 

@@ -2,7 +2,7 @@ import type { BookingStatus } from "./schemas";
 
 export interface Settings {
   id: number; name: string; description: string | null; phone: string | null; address: string | null; heroImageUrl: string | null;
-  timezone: string; currency: string; slotIntervalMin: number; minAdvanceMin: number; maxAdvanceDays: number; autoConfirm: boolean;
+  timezone: string; currency: string; slotIntervalMin: number; minAdvanceMin: number; maxAdvanceDays: number; cancelDeadlineHours: number; autoConfirm: boolean;
 }
 export interface Category { id: string; name: string; description: string | null; sortOrder: number; active: boolean }
 export interface Service {

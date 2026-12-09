@@ -56,4 +56,7 @@ Changing the schema: edit `server/src/db/schema.ts` → `bun run db:generate` �
 - Authorization: roles hold a list of permissions (`shared/src/permissions.ts`); routes use `requireAny(...)`.
 - DB connection: `postgres-js` with `prepare: false` (required for the Transaction Pooler).
 - Double-booking protection: booking creation runs in a transaction with a global `pg_advisory_xact_lock` (fine for an MVP; switch to per-resource locks or an exclusion constraint at larger scale).
+  Staff status changes use the same lock: moving a booking from `cancelled` / `completed` / `no_show` back to `pending` / `confirmed` re-checks the slot first and fails with 409 if another active booking took it (`changeBookingStatus` in `server/src/routes/bookings.ts`).
+- Cancellation deadline: **Master Data → Business → Cancellation deadline (hours before start)**. Customers can cancel up to that many hours before a booking starts (`0` = until it starts); staff can always cancel. The rule lives in `shared/src/booking-rules.ts`, so the server enforces it and the web app hides the button and says why.
+- Migrations: run `bun run db:migrate` **before** deploying a server version that needs a new column (e.g. `cancel_deadline_hours`), otherwise queries on that table fail.
 - UI: shadcn/ui-style components written by hand (Tailwind v4); `components.json` is present so `bunx shadcn add <component>` works.

@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useCatalog } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
+import { DemoBanner } from "./notices";
 import { PageSkeleton } from "./skeletons";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 
@@ -197,7 +198,7 @@ export function Layout() {
         </Link>
       </header>
       <div className="md:pl-64">
-        <main className="mx-auto max-w-5xl p-4 pb-24 md:p-8 md:pb-10"><Outlet /></main>
+        <main className="mx-auto max-w-5xl p-4 pb-24 md:p-8 md:pb-10"><DemoBanner /><Outlet /></main>
       </div>
       <BottomBar items={items} />
     </div>

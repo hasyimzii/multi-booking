@@ -7,6 +7,7 @@ import { admin } from "./routes/admin";
 import { bookings } from "./routes/bookings";
 import { catalog } from "./routes/catalog";
 import { dashboard } from "./routes/dashboard";
+import { demo } from "./routes/demo";
 import { master } from "./routes/master";
 import { me } from "./routes/me";
 
@@ -20,6 +21,7 @@ export const app = new Hono()
   .get("/", (c) => c.json({ name: "multi-booking api", ok: true }))
   .get("/api/health", (c) => c.json({ ok: true }))
   .route("/api/catalog", catalog)
+  .route("/api/demo", demo)
   .route("/api/me", me)
   .route("/api/bookings", bookings)
   .route("/api/dashboard", dashboard)

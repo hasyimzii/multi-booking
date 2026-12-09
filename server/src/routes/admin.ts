@@ -7,7 +7,7 @@ import { db, schema } from "../db/client";
 import { audit } from "../lib/audit";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { supabaseAdmin } from "../lib/supabase";
-import { authenticate, requireAny, type AppEnv } from "../middleware/auth";
+import { authenticate, notInDemo, requireAny, type AppEnv } from "../middleware/auth";
 
 const P = PERMISSIONS;
 
@@ -24,13 +24,13 @@ export const admin = new Hono<AppEnv>()
     }).from(schema.roles).orderBy(schema.roles.name);
     return c.json(rows);
   })
-  .post("/roles", requireAny(P.ROLE_MANAGE), zValidator("json", roleSchema), async (c) => {
+  .post("/roles", requireAny(P.ROLE_MANAGE), notInDemo, zValidator("json", roleSchema), async (c) => {
     const [row] = await db.insert(schema.roles).values(c.req.valid("json")).onConflictDoNothing().returning();
     if (!row) throw conflict("Role name is already taken");
     await audit(c.get("user"), "role.create", "role", row.id, row);
     return c.json(row, 201);
   })
-  .put("/roles/:id", requireAny(P.ROLE_MANAGE), zValidator("json", roleSchema), async (c) => {
+  .put("/roles/:id", requireAny(P.ROLE_MANAGE), notInDemo, zValidator("json", roleSchema), async (c) => {
     const id = c.req.param("id");
     const data = c.req.valid("json");
     const [role] = await db.select().from(schema.roles).where(eq(schema.roles.id, id));
@@ -42,7 +42,7 @@ export const admin = new Hono<AppEnv>()
     await audit(c.get("user"), "role.update", "role", id, data);
     return c.json(row);
   })
-  .delete("/roles/:id", requireAny(P.ROLE_MANAGE), async (c) => {
+  .delete("/roles/:id", requireAny(P.ROLE_MANAGE), notInDemo, async (c) => {
     const id = c.req.param("id");
     const [role] = await db.select().from(schema.roles).where(eq(schema.roles.id, id));
     if (!role) throw notFound();
@@ -66,7 +66,7 @@ export const admin = new Hono<AppEnv>()
     return c.json(rows);
   })
 
-  .post("/users", requireAny(P.USER_MANAGE), zValidator("json", userCreateSchema), async (c) => {
+  .post("/users", requireAny(P.USER_MANAGE), notInDemo, zValidator("json", userCreateSchema), async (c) => {
     const input = c.req.valid("json");
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: input.email, password: input.password, email_confirm: true, user_metadata: { full_name: input.fullName },
@@ -78,7 +78,7 @@ export const admin = new Hono<AppEnv>()
     await audit(c.get("user"), "user.create", "user", data.user.id, { email: input.email, roleId: input.roleId });
     return c.json({ id: data.user.id }, 201);
   })
-  .put("/users/:id", requireAny(P.USER_MANAGE), zValidator("json", userUpdateSchema), async (c) => {
+  .put("/users/:id", requireAny(P.USER_MANAGE), notInDemo, zValidator("json", userUpdateSchema), async (c) => {
     const id = c.req.param("id");
     const me = c.get("user");
     const data = c.req.valid("json");

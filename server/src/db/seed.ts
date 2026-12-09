@@ -1,29 +1,25 @@
-import { eq } from "drizzle-orm";
-import { DEFAULT_ROLES } from "../shared";
+/**
+ * CLI seeder.
+ *   bun run db:seed                      roles + settings (+ demo accounts outside production)
+ *   bun run db:seed -- --demo            ... plus demo data for EVERY table, only if the catalog is empty
+ *   bun run db:seed -- --demo --reset    ... wipes bookings/logs/catalog first, then refills (what a cron job would do)
+ */
+import { DEFAULT_ROLES, DEMO_ACCOUNTS } from "../shared";
 import { supabaseAdmin } from "../lib/supabase";
 import { db, schema } from "./client";
+import { seedCore, seedDemoData } from "./demo-data";
 
-// Idempotent: safe to run repeatedly.
-for (const r of DEFAULT_ROLES) {
-  await db.insert(schema.roles).values(r)
-    .onConflictDoUpdate({ target: schema.roles.name, set: r.isSystem ? { permissions: r.permissions, isSystem: true } : { description: r.description } });
-}
-await db.insert(schema.businessSettings).values({ id: 1, name: "My Business" }).onConflictDoNothing();
+await seedCore(db, DEFAULT_ROLES);
 
 // Demo accounts (created in Supabase Auth + profiles). Idempotent. Skipped in production.
 // Real accounts are managed in the Supabase Dashboard (Authentication -> Users).
+// The one-click demo login does not use this password (see routes/demo.ts); it only matters for manual sign-in.
 const password = process.env.SEED_PASSWORD;
-const accounts = [
-  { email: "admin@example.com", fullName: "Admin Demo", role: "admin" },
-  { email: "staff@example.com", fullName: "Staff Demo", role: "staff" },
-  { email: "customer1@example.com", fullName: "Customer One", role: "customer" },
-  { email: "customer2@example.com", fullName: "Customer Two", role: "customer" },
-];
 if (process.env.NODE_ENV === "production") {
   console.log("NODE_ENV=production: skipping demo accounts");
 } else {
   const roleRows = await db.select().from(schema.roles);
-  for (const a of accounts) {
+  for (const a of DEMO_ACCOUNTS) {
     const roleId = roleRows.find((r) => r.name === a.role)!.id;
     let id: string | undefined;
     const created = await supabaseAdmin.auth.admin.createUser({
@@ -39,28 +35,13 @@ if (process.env.NODE_ENV === "production") {
       .onConflictDoUpdate({ target: schema.profiles.id, set: { roleId, fullName: a.fullName, active: true } });
   }
   console.log(`Demo accounts ready (password: ${password}):`);
-  for (const a of accounts) console.log(`  ${a.role.padEnd(8)} ${a.email}`);
+  for (const a of DEMO_ACCOUNTS) console.log(`  ${a.role.padEnd(8)} ${a.email}`);
 }
 
-const demo = process.argv.includes("--demo");
-if (demo) {
-  const existing = await db.select().from(schema.categories).limit(1);
-  if (existing.length === 0) {
-    const [cat] = await db.insert(schema.categories).values([{ name: "Care", sortOrder: 1 }, { name: "Rooms", sortOrder: 2 }]).returning();
-    const [room] = await db.select().from(schema.categories).where(eq(schema.categories.name, "Rooms"));
-    await db.insert(schema.services).values([
-      { categoryId: cat.id, name: "Haircut", durationMin: 45, price: 50000, resourceType: "chair", description: "Cut + wash" },
-      { categoryId: cat.id, name: "Creambath", durationMin: 60, price: 120000, resourceType: "chair" },
-      { categoryId: room.id, name: "Karaoke 2 Hours", durationMin: 120, price: 250000, resourceType: "room", description: "Karaoke room" },
-    ]);
-    await db.insert(schema.resources).values([
-      { name: "Chair 1", type: "chair" }, { name: "Chair 2", type: "chair" },
-      { name: "Room A", type: "room", capacity: 6 }, { name: "Room B", type: "room", capacity: 10 },
-    ]);
-    await db.insert(schema.schedules).values(
-      Array.from({ length: 7 }, (_, d) => ({ resourceId: null, dayOfWeek: d, openTime: "10:00", closeTime: "21:00" })),
-    );
-  }
+if (process.argv.includes("--demo")) {
+  const reset = process.argv.includes("--reset");
+  const r = await seedDemoData(db, { reset });
+  console.log(r.skipped ? "Demo data skipped: catalog is not empty (use --reset to wipe and refill)" : `Demo data ready ${JSON.stringify(r.counts)}`);
 }
-console.log("Seed complete", demo ? "(+demo data)" : "");
+console.log("Seed complete");
 process.exit(0);

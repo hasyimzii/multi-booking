@@ -22,8 +22,9 @@ Bun · TypeScript · Hono (REST) · Drizzle ORM + Drizzle Kit · PostgreSQL on S
 4. Migrate & seed (set `DIRECT_URL` to a port-5432 connection for drizzle-kit if possible):
    ```
    bun run db:migrate
-   bun run db:seed                                  # roles + settings
-   bun run --filter @mb/server db:seed -- --demo    # optional sample data
+   bun run db:seed          # roles, settings, demo accounts (dev only)
+   bun run db:seed:demo     # + sample data for EVERY table (only if the catalog is empty)
+   bun run db:seed:reset    # wipe bookings/logs/catalog, then refill the sample data (dev/demo databases only!)
    ```
 5. Run: `bun run dev` (server :3000, client :5173) and sign in with a demo account below.
 
@@ -33,12 +34,20 @@ Accounts are **not** created from the web app (no sign-up page). The server stil
   `admin@example.com`, `staff@example.com`, `customer1@example.com`, `customer2@example.com`.
 - Real accounts: create/edit/delete them in the **Supabase Dashboard → Authentication → Users**. On first login a `profiles` row is created automatically (role `customer`, or `admin` if the email is in `ADMIN_EMAILS`). To change a role or deactivate a user, edit the `profiles` table in **Table Editor**.
 - Recommended: in Supabase **Authentication → Sign In / Providers**, turn off "Allow new users to sign up" so nobody can self-register through the public API.
-- The **User Management** page in the app is a *simulation*: changes live only in browser memory and vanish on refresh. A note is shown on the page.
+- The **User Management** and **Roles & Permissions** pages in the app are *simulations*: changes live only in browser memory and vanish on refresh. A note is shown on each page. To change real permissions, edit the `roles` table in the Supabase Table Editor.
+
+## Demo mode
+Set `DEMO_MODE=true` on the **server** to show one-click logins ("Try as Admin / Staff / Customer 1 / Customer 2") on the sign-in page.
+- No password is shipped to the browser: `POST /api/demo/login` asks Supabase for a magic-link token for an allow-listed demo email (no email is sent) and returns only the token hash; the client exchanges it with `supabase.auth.verifyOtp`. With `DEMO_MODE` off the endpoint is a 404 and the buttons are hidden.
+- The demo accounts are shared, so while `DEMO_MODE` is on they cannot call the role/user write endpoints (403 "Disabled in the demo"), and a banner is shown while signed in as one. Booking and master-data actions stay enabled so the demo feels real.
+- The demo accounts must exist: run `bun run db:seed` once against that Supabase project (from your machine, not production `NODE_ENV`).
+- Fill the database with sample data: `bun run db:seed:demo`. The data is relative to today (about two weeks of history and one week ahead), so it looks current after every reset. Resetting later (e.g. with a cron job) is one call: `seedDemoData(db, { reset: true })` from `server/src/db/demo-data.ts`.
+- Login attempts are rate limited per IP (best effort on serverless).
 
 Changing the schema: edit `server/src/db/schema.ts` → `bun run db:generate` → `bun run db:migrate`.
 
 ## Deploy on Vercel (two projects from the same repo)
-- **Server**: Root Directory `server`; env: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAILS`, `CLIENT_URL`. (`vercel.json` uses the Bun runtime and the Hono adapter in `api/index.ts`.)
+- **Server**: Root Directory `server`; env: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAILS`, `CLIENT_URL`, optionally `DEMO_MODE`. (`vercel.json` uses the Bun runtime and the Hono adapter in `api/index.ts`.)
 - **Client**: Root Directory `client`, Vite framework; env: `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 - Enable "Include source files outside of the Root Directory" so `shared` is available to both.
 

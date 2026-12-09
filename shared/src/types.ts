@@ -14,6 +14,8 @@ export interface ScheduleEntry { id: string; resourceId: string | null; dayOfWee
 export interface Role { id: string; name: string; description: string | null; permissions: string[]; isSystem: boolean; userCount?: number }
 export interface Me {
   id: string; email: string; fullName: string | null; phone: string | null; roleId: string; roleName: string; permissions: string[];
+  /** true for the shared demo accounts while the server runs in DEMO_MODE */
+  isDemo?: boolean;
 }
 export interface UserRow {
   id: string; email: string; fullName: string | null; phone: string | null; roleId: string; roleName: string; active: boolean; createdAt: string;

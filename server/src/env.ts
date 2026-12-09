@@ -6,6 +6,8 @@ const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   ADMIN_EMAILS: z.string().default(""),
   CLIENT_URL: z.string().default("http://localhost:5173"),
+  // Enables one-click demo logins (POST /api/demo/login) and the demo-account write guards.
+  DEMO_MODE: z.string().default("false").transform((v) => v.trim().toLowerCase() === "true"),
   PORT: z.coerce.number().default(3000),
 });
 

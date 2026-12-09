@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import { db, schema } from "../db/client";
-import { adminEmails } from "../env";
+import { adminEmails, env } from "../env";
 import { forbidden, unauthorized } from "../lib/errors";
 import { supabaseAdmin } from "../lib/supabase";
-import { ADMIN_ROLE, CUSTOMER_ROLE, type Permission } from "../shared";
+import { ADMIN_ROLE, CUSTOMER_ROLE, isDemoEmail, type Permission } from "../shared";
 
 export interface AuthUser {
   id: string; email: string; fullName: string | null; phone: string | null;
@@ -48,6 +48,15 @@ export const authenticate = createMiddleware<AppEnv>(async (c, next) => {
   }
   if (!user) throw unauthorized();
   c.set("user", user);
+  await next();
+});
+
+/** True for the shared demo accounts while DEMO_MODE is on. */
+export const isDemoUser = (u: Pick<AuthUser, "email">) => env.DEMO_MODE && isDemoEmail(u.email);
+
+/** Rejects the shared demo accounts, so visitors cannot wreck roles/users for everyone else. */
+export const notInDemo = createMiddleware<AppEnv>(async (c, next) => {
+  if (isDemoUser(c.get("user"))) throw forbidden("Disabled in the demo");
   await next();
 });
 

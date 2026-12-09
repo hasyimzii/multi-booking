@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Role, UserRow } from "@mb/shared";
-import { Info, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageTitle } from "@/components/layout";
+import { SimulationNotice } from "@/components/notices";
 import { CardListSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,17 +56,11 @@ export default function AdminUsers() {
     <div className="space-y-3">
       <PageTitle action={<Button size="sm" onClick={() => open("new")}><Plus />User</Button>}>User Management</PageTitle>
 
-      <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        <div>
-          <p className="font-medium">Simulation only</p>
-          <p>
-            Changes on this page are kept in your browser's memory and disappear when you refresh. Nothing is saved to Supabase.
-            To create, edit, or delete real accounts, use the Supabase Dashboard: <b>Authentication → Users</b>. To change a user's
-            role or active status, edit the <code>profiles</code> table in <b>Table Editor</b>.
-          </p>
-        </div>
-      </div>
+      <SimulationNotice>
+        Changes on this page are kept in your browser's memory and disappear when you refresh. Nothing is saved to Supabase.
+        To create, edit, or delete real accounts, use the Supabase Dashboard: <b>Authentication → Users</b>. To change a user's
+        role or active status, edit the <code>profiles</code> table in <b>Table Editor</b>.
+      </SimulationNotice>
 
       <Input placeholder="Search email…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
       {users.error && <p className="text-sm text-destructive">{(users.error as Error).message}</p>}

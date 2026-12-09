@@ -64,12 +64,15 @@ export default function Catalog() {
       {/* Hero */}
       <section className="relative overflow-hidden rounded-2xl text-white">
         <Cover src={settings.heroImageUrl} alt="" seed={settings.name} themed className="absolute inset-0" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/30 to-black/10" />
-        <div className="relative max-w-2xl space-y-4 px-6 py-14 md:px-12 md:py-24">
+        {/* Scrim: strong enough that white text stays readable on any (even bright) photo.
+            Dark at the bottom on mobile (text spans the width), dark on the left on desktop (text sits there). */}
+        <div className="absolute inset-0 bg-black/20" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/40 to-black/5 md:bg-linear-to-r md:from-black/75 md:via-black/45 md:to-black/5" />
+        <div className="relative max-w-2xl space-y-4 px-6 py-14 [text-shadow:0_1px_2px_rgb(0_0_0/0.5),0_2px_16px_rgb(0_0_0/0.45)] md:px-12 md:py-24">
           <h1 className="text-3xl font-bold tracking-tight md:text-5xl">{settings.name}</h1>
-          {settings.description && <p className="text-base text-white/85 md:text-lg">{settings.description}</p>}
+          {settings.description && <p className="text-base font-medium text-white md:text-lg">{settings.description}</p>}
           {(settings.address || settings.phone) && (
-            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/80">
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-white">
               {settings.address && <span className="flex items-center gap-1.5"><MapPin className="size-4" />{settings.address}</span>}
               {settings.phone && <span className="flex items-center gap-1.5"><Phone className="size-4" />{settings.phone}</span>}
             </div>
@@ -77,7 +80,7 @@ export default function Catalog() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
             <Button size="lg" variant="secondary" onClick={goToServices}>Browse services</Button>
             {cheapest !== null && (
-              <span className="text-sm text-white/80">{services.length} services · from {rupiah(cheapest, settings.currency)}</span>
+              <span className="text-sm font-medium text-white">{services.length} services · from {rupiah(cheapest, settings.currency)}</span>
             )}
           </div>
         </div>

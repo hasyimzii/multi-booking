@@ -45,7 +45,7 @@ export default function StaffBookings() {
           </div>
           <div className="flex items-center gap-2">
             <StatusBadge status={b.status} />
-            <Select className="h-8 w-36 text-sm" value={b.status} onChange={(e) => setStatus.mutate({ id: b.id, status: e.target.value as BookingStatus })}>
+            <Select className="h-9 w-36 text-sm" value={b.status} onChange={(e) => setStatus.mutate({ id: b.id, status: e.target.value as BookingStatus })}>
               {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{BOOKING_STATUS_LABELS[s]}</option>)}
             </Select>
           </div>

@@ -13,8 +13,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
 ));
 Textarea.displayName = "Textarea";
 
-// Native select: lightweight and mobile-friendly (uses the OS picker)
+// Native select: lightweight and mobile-friendly (uses the OS picker).
+// py-0: the browser centres the text in the fixed height; vertical padding only clips it when a smaller height is passed.
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => (
-  <select ref={ref} className={cn(base, "h-10", className)} {...p} />
+  <select ref={ref} className={cn(base, "h-10 py-0", className)} {...p} />
 ));
 Select.displayName = "Select";
